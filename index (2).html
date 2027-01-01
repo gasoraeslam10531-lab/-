@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كل سنة وانتي طيبة يا نهلة</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a24}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="كل سنة وانتي طيبة يا نهلة، 2027"></canvas>
+<script>
+var cv = document.getElementById('c'), g = cv.getContext('2d');
+var WISHES = ["سنة سعيدة عليكي", "ربنا يحققلك كل اللي بتتمنيه", "أيامك كلها فرح", "ويارب تبقى أحلى سنة"];
+var COLORS = ['#ffd76a', '#ffb38a', '#8fe3ff'];
+var W = 0, H = 0, dots = [], hearts = [], started = performance.now();
+
+function build() {
+  if (!innerWidth || !innerHeight) return;
+  var d = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  var o = document.createElement('canvas'); o.width = Math.ceil(W); o.height = Math.ceil(H);
+  var c = o.getContext('2d');
+  var size = Math.min(W * .4, H * .24);
+  c.font = 'bold ' + size + 'px Tahoma, Arial, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  var tw = c.measureText('Nahla').width; if (tw > W * .88) { size *= W * .88 / tw; c.font = 'bold ' + size + 'px Tahoma, Arial, sans-serif'; }
+  c.fillText('Nahla', W / 2, H * .47);
+  var data = c.getImageData(0, 0, o.width, o.height).data, gap = Math.max(4, Math.round(size / 26));
+  dots = [];
+  for (var y = 0; y < o.height; y += gap)
+    for (var x = 0; x < o.width; x += gap)
+      if (data[(y * o.width + x) * 4 + 3] > 128)
+        dots.push({x: x, y: y, r: gap * .75, color: COLORS[Math.floor(Math.random() * 3)],
+          fx: Math.random() * W, fy: H + Math.random() * H * .5, delay: Math.random(), p: Math.random() * 6});
+  hearts = [];
+  for (var i = 0; i < 35; i++) hearts.push(newHeart(Math.random() * W, Math.random() * H));
+}
+function newHeart(x, y) {
+  return {x: x, y: y, s: 4 + Math.random() * 9, v: .3 + Math.random() * .8, p: Math.random() * 6,
+    color: COLORS[Math.floor(Math.random() * 3)]};
+}
+function heart(x, y, s, color, alpha) {
+  g.globalAlpha = alpha; g.fillStyle = color; g.beginPath();
+  for (var i = 0; i < 10; i++) {
+    var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * .5 : s * 1.2;
+    g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a));
+  }
+  g.fill(); g.globalAlpha = 1;
+}
+function label(s, y, size, color, alpha) {
+  g.globalAlpha = alpha; g.fillStyle = color;
+  g.font = 'bold ' + size + 'px Tahoma, Arial, sans-serif';
+  var w = g.measureText(s).width;
+  if (w > W * .9) g.font = 'bold ' + size * W * .9 / w + 'px Tahoma, Arial, sans-serif';
+  g.fillText(s, W / 2, y);
+  g.globalAlpha = 1;
+}
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (!W) { build(); return; }
+  var t = (now - started) / 1000, unit = Math.min(W, H * .6);
+  var sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0b0a24'); sky.addColorStop(1, '#2a1f6b');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  hearts.forEach(function (h) {
+    h.y -= h.v; if (h.y < -20) { h.y = H + 20; h.x = Math.random() * W; }
+    heart(h.x + Math.sin(t + h.p) * 12, h.y, h.s, h.color, .35);
+  });
+  dots.forEach(function (d) {
+    var k = Math.min(Math.max((t - d.delay) / 2.5, 0), 1), e = 1 - Math.pow(1 - k, 3);
+    heart(d.fx + (d.x - d.fx) * e, d.fy + (d.y - d.fy) * e, d.r, d.color, .8 + .2 * Math.sin(t * 3 + d.p));
+  });
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+  var a = Math.min(Math.max((t - 2.5) / 1.5, 0), 1);
+  label('Happy New Year', H * .27, unit * .1, '#fff', a);
+  label('2027', H * .66, unit * .11, '#ffd76a', a);
+  var i = Math.floor(t / 3) % WISHES.length;
+  label(WISHES[i], H * .76, unit * .065, '#e3e9ff', a * Math.min(1, Math.sin((t % 3) / 3 * Math.PI) * 2));
+}
+addEventListener('resize', build);
+cv.addEventListener('pointerdown', function (e) {
+  for (var i = 0; i < 8; i++) hearts.push(newHeart(e.clientX + Math.random() * 60 - 30, e.clientY + Math.random() * 60 - 30));
+  if (hearts.length > 150) hearts.splice(0, hearts.length - 150);
+});
+build();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
